@@ -1,0 +1,286 @@
+#include <iostream>
+#include <vector>
+#include <fstream>
+#include <string>
+using namespace std;
+
+class BankAccount {
+private:
+    string name;
+    int accountNum;
+    double balance;
+
+public:
+    BankAccount(string n, int ac, double bal) {
+        name = n;
+        accountNum = ac;
+        balance = bal;
+    }
+
+    string getName() {
+        return name;
+    }
+    int getAccountNum() {
+        return accountNum;
+    }
+    double getBalance() {
+        return balance;
+    }
+
+    void deposit(double amount) {
+        balance += amount;
+        saveTransaction(accountNum, "Deposit", amount);
+    }
+
+    bool withdraw(double amount) {
+        if(balance >= amount) {
+            balance -= amount;
+            saveTransaction(accountNum, "Withdraw", amount);
+            return true;
+        }
+        return false;
+    }
+
+    static void saveTransaction(int acc, string type, double amount) {
+        ofstream file("transactions.txt", ios::app);
+        file << "Account: " << acc << " | " << type 
+             << " | Amount: " << amount << endl;
+        file.close();
+    }
+};
+
+
+class BankManagement {
+private:
+    vector<BankAccount> accounts;
+
+public:
+    BankManagement() {
+        loadAccounts();
+    }
+
+    void AddAccount(string name, int accountNum, double balance) {
+        accounts.push_back(BankAccount(name, accountNum, balance));
+        saveAccounts();
+    }
+
+    void showAllAccounts() {
+        cout << "\n\t\tAll Account Holders\n";
+        for(int i = 0; i < accounts.size(); i++) {
+            cout << "Name: " << accounts[i].getName()
+                 << " | Account Number: " << accounts[i].getAccountNum()
+                 << " | Balance: " << accounts[i].getBalance() << endl;
+        }
+    }
+
+    void searchAccount(int account) {
+        cout << "\n\t\tAccount Details\n";
+        for(int i = 0; i < accounts.size(); i++) {
+            if(accounts[i].getAccountNum() == account) {
+                cout << "Name: " << accounts[i].getName()
+                     << " | Account Number: " << accounts[i].getAccountNum()
+                     << " | Balance: " << accounts[i].getBalance() << endl;
+                return;
+            }
+        }
+        cout << "\t\tAccount Not Found...\n";
+    }
+
+    BankAccount* findAccount(int accountNum) {
+        for(int i = 0; i < accounts.size(); i++) {
+            if(accounts[i].getAccountNum() == accountNum) {
+                return &accounts[i];
+            }
+        }
+        return nullptr;
+    }
+
+    bool deleteAccount(int acc) {
+        for(int i = 0; i < accounts.size(); i++) {
+            if(accounts[i].getAccountNum() == acc) {
+                accounts.erase(accounts.begin() + i);
+                saveAccounts();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void showTransactionHistory() {
+        ifstream file("transactions.txt");
+        string line;
+        cout << "\n========== Transaction History ==========\n";
+        while(getline(file, line)) {
+            cout << line << endl;
+        }
+        file.close();
+    }
+
+    void saveAccounts() {
+        ofstream file("accounts.txt");
+        for(int i = 0; i < accounts.size(); i++) {
+            file << accounts[i].getName() << " "
+                 << accounts[i].getAccountNum() << " "
+                 << accounts[i].getBalance() << endl;
+        }
+        file.close();
+    }
+
+    void loadAccounts() {
+        ifstream file("accounts.txt");
+        string name;
+        double balance;
+        int account;
+
+        while(file >> name >> account >> balance) {
+            accounts.push_back(BankAccount(name, account, balance));
+        }
+        file.close();
+    }
+};
+
+
+int main() {
+    BankManagement bank;
+    int choice;
+    char op;
+
+    do {
+        system("cls");
+        cout << "\n\t\t:: Bank Management System ::\n";
+        cout << "\t\t1. Create New Account\n";
+        cout << "\t\t2. Show All Accounts\n";
+        cout << "\t\t3. Search Account\n";
+        cout << "\t\t4. Deposit Money\n";
+        cout << "\t\t5. Withdraw Money\n";
+        cout << "\t\t6. Transfer Money\n";
+        cout << "\t\t7. Delete Account\n";
+        cout << "\t\t8. Transaction History\n";
+        cout << "\t\t9. Exit\n";
+        cout << "\t\t-------------------------------\n";
+        cout << "\t\tEnter Your Choice: ";
+        cin >> choice;
+
+        switch(choice) {
+        case 1: {
+            string name;
+            int accountNum;
+            double balance;
+            cout << "\t\tEnter Name: ";
+            cin >> name;
+            cout << "\t\tEnter Account Number: ";
+            cin >> accountNum;
+            cout << "\t\tEnter Initial Balance: ";
+            cin >> balance;
+            bank.AddAccount(name, accountNum, balance);
+            cout << "\t\tAccount Created Successfully!\n";
+            break;
+        }
+        case 2:
+            bank.showAllAccounts();
+            break;
+
+        case 3: {
+            int accountNum;
+            cout << "\t\tEnter Account Number: ";
+            cin >> accountNum;
+            bank.searchAccount(accountNum);
+            break;
+        }
+
+        case 4: {
+            int accountNum;
+            double amount;
+            cout << "\t\tEnter Account Number: ";
+            cin >> accountNum;
+            BankAccount* acc = bank.findAccount(accountNum);
+            if(acc != nullptr) {
+                cout << "\t\tEnter Amount: ";
+                cin >> amount;
+                acc->deposit(amount);
+                bank.saveAccounts();
+                cout << "\t\tDeposit Successful!\n";
+            } else {
+                cout << "\t\tAccount Not Found!\n";
+            }
+            break;
+        }
+
+        case 5: {
+            int accountNum;
+            double amount;
+            cout << "\t\tEnter Account Number: ";
+            cin >> accountNum;
+            BankAccount* acc = bank.findAccount(accountNum);
+            if(acc != nullptr) {
+                cout << "\t\tEnter Amount: ";
+                cin >> amount;
+                if(acc->withdraw(amount)) {
+                    bank.saveAccounts();
+                    cout << "\t\tWithdraw Successful!\n";
+                } else {
+                    cout << "\t\tInsufficient Balance!\n";
+                }
+            } else {
+                cout << "\t\tAccount Not Found!\n";
+            }
+            break;
+        }
+
+        case 6: {
+            int senderAcc, receiverAcc;
+            double amount;
+            cout << "\t\tEnter Sender Account Number: ";
+            cin >> senderAcc;
+            cout << "\t\tEnter Receiver Account Number: ";
+            cin >> receiverAcc;
+
+            BankAccount* sender = bank.findAccount(senderAcc);
+            BankAccount* receiver = bank.findAccount(receiverAcc);
+
+            if(sender && receiver) {
+                cout << "\t\tEnter Amount To Transfer: ";
+                cin >> amount;
+                if(sender->withdraw(amount)) {
+                    receiver->deposit(amount);
+                    bank.saveAccounts();
+                    cout << "\t\tTransfer Successful!\n";
+                } else {
+                    cout << "\t\tInsufficient Funds In Sender Account!\n";
+                }
+            } else {
+                cout << "\t\tInvalid Account Number(s)!\n";
+            }
+            break;
+        }
+
+        case 7: {
+            int accountNum;
+            cout << "\t\tEnter Account Number To Delete: ";
+            cin >> accountNum;
+            if(bank.deleteAccount(accountNum)) {
+                cout << "\t\tAccount Deleted Successfully!\n";
+            } else {
+                cout << "\t\tAccount Not Found!\n";
+            }
+            break;
+        }
+
+        case 8:
+            bank.showTransactionHistory();
+            break;
+
+        case 9:
+            exit(0);
+
+        default:
+            cout << "\t\tInvalid Choice!\n";
+        }
+
+        cout << "\n\t\tDo You Want To Continue? (Y/N): ";
+        cin >> op;
+
+    } while(op == 'y' || op == 'Y');
+
+    return 0;
+}
